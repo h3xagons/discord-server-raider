@@ -1,4 +1,7 @@
 # discord-server-raider
+
+I AM NOT RESPOSIBLE FOR ANYTHING CAUSED BY THIS SCRIPT
+
 a discord server raider it raids servers and yea its tuff
 
 what you need:
