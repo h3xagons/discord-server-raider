@@ -1,6 +1,15 @@
 # discord-server-raider
-a server raider for discord which only requires bot token not human token bcuz i dont want to steal ur info
-yea its vibecoded
+a discord server raider it raids servers and yea its tuff
+
+what you need:
+
+1. a token of a discord bot in the server that has perms to send messages (preferrably also bypassing slowmode and ping @everyone perms)
+2. the channel id of the one you want to ping
+
+HOW TO GET THE CHANNEL ID
+Go into discord
+User Settings > Developer > Enable Developer Mode
+Then go into the server you want to raid and right click on the channel you want to spam and click Copy Channel ID
 
 SETUP
 
