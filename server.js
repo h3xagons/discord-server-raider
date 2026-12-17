@@ -259,7 +259,7 @@ const HTML_PAGE = `<!DOCTYPE html>
         startBtn.disabled = data.running;
         stopBtn.disabled = !data.running;
         if (data.logs && data.logs.length > 0) {
-          logsEl.textContent = data.logs.join("\n");
+          logsEl.textContent = data.logs.join("\\n");
           logsEl.scrollTop = logsEl.scrollHeight;
         }
       } catch {}
