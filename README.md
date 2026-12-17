@@ -22,8 +22,8 @@ this for the ppl who want to do this on there pc for some reason idk why just us
 ### Installation & Run
 1. Clone or download this repository and open a terminal in the project folder:
    ```bash
-   git clone <https://github.com/h3xagons/discord-server-raider/>
-   cd <discord-server-raider>
+   git clone https://github.com/h3xagons/discord-server-raider/
+   cd discord-server-raider
    ```
 2. Install dependencies:
    ```bash
