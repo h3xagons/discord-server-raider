@@ -10,7 +10,7 @@ let activeRun = {
 };
 
 function logMessage(msg) {
-  const line = `[${new Date().toLocaleTimeString()}]${msg}`;
+  const line = `[${new Date().toLocaleTimeString()}] ${msg}`;
   activeRun.logs.push(line);
   if (activeRun.logs.length > 300) {
     activeRun.logs.shift();
@@ -39,7 +39,59 @@ async function runSender(config) {
 
   try {
     await client.login(config.token);
-    logMessage(`Logged in as ${client.user.tag}`);  const channel = await client.channels.fetch(config.channelId); if (!channel \vert{}\vert{} !channel.isTextBased() \vert{}\vert{} typeof channel.send !== "function") { throw new Error("Channel not found or not a sendable text channel."); }  const allowedMentions = { parse: [], users: [], roles: [], }; if (config.ping.includes("@everyone") \vert{}\vert{} config.ping.includes("@here")) { allowedMentions.parse.push("everyone"); } const roleMatches = [...config.ping.matchAll(/<@&(\d+)>/g)].map((m) => m[1]); if (roleMatches.length > 0) { allowedMentions.roles = roleMatches; } const userMatches = [...config.ping.matchAll(/<@!?(\d+)>/g)].map((m) => m[1]); if (userMatches.length > 0) { allowedMentions.users = userMatches; }  for (let i = 1; i <= config.count; i++) { if (activeRun.stopRequested) { logMessage("Stopped by user."); break; }  const parts = []; if (config.ping) parts.push(config.ping); parts.push(config.message); if (config.addCounter) parts.push(`(${i}/${config.count})`);  const content = parts.join(" ");  await channel.send({ content, tts: Boolean(config.tts), allowedMentions, });  logMessage(`Sent ${i}/${config.count}`);  if (i < config.count && !activeRun.stopRequested) { await sleep(config.delay * 1000); } }  logMessage("Finished."); } catch (err) { logMessage(`Error: ${err.message || String(err)}`);
+    logMessage(`Logged in as ${client.user.tag}`);
+
+    const channel = await client.channels.fetch(config.channelId);
+    if (!channel || !channel.isTextBased() || typeof channel.send !== "function") {
+      throw new Error("Channel not found or not a sendable text channel.");
+    }
+
+    const allowedMentions = {
+      parse: [],
+      users: [],
+      roles: [],
+    };
+    if (config.ping.includes("@everyone") || config.ping.includes("@here")) {
+      allowedMentions.parse.push("everyone");
+    }
+    const roleMatches = [...config.ping.matchAll(/<@&(\d+)>/g)].map((m) => m[1]);
+    if (roleMatches.length > 0) {
+      allowedMentions.roles = roleMatches;
+    }
+    const userMatches = [...config.ping.matchAll(/<@!?(\d+)>/g)].map((m) => m[1]);
+    if (userMatches.length > 0) {
+      allowedMentions.users = userMatches;
+    }
+
+    for (let i = 1; i <= config.count; i++) {
+      if (activeRun.stopRequested) {
+        logMessage("Stopped by user.");
+        break;
+      }
+
+      const parts = [];
+      if (config.ping) parts.push(config.ping);
+      parts.push(config.message);
+      if (config.addCounter) parts.push(`(${i}/${config.count})`);
+
+      const content = parts.join(" ");
+
+      await channel.send({
+        content,
+        tts: Boolean(config.tts),
+        allowedMentions,
+      });
+
+      logMessage(`Sent ${i}/${config.count}`);
+
+      if (i < config.count && !activeRun.stopRequested) {
+        await sleep(config.delay * 1000);
+      }
+    }
+
+    logMessage("Finished.");
+  } catch (err) {
+    logMessage(`Error: ${err.message || String(err)}`);
   } finally {
     try {
       await client.destroy();
@@ -54,7 +106,7 @@ const HTML_PAGE = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Discord Sender GUI (Bun/Node)</title>
+  <title>Discord Sender GUI</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -190,4 +242,88 @@ const HTML_PAGE = `<!DOCTYPE html>
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || "Failed to start");
+      }
+    });
+
+    stopBtn.addEventListener("click", async () => {
+      await fetch("/stop", { method: "POST" });
+    });
+
+    async function pollStatus() {
+      try {
+        const res = await fetch("/status");
+        const data = await res.json();
+        startBtn.disabled = data.running;
+        stopBtn.disabled = !data.running;
+        if (data.logs && data.logs.length > 0) {
+          logsEl.textContent = data.logs.join("\n");
+          logsEl.scrollTop = logsEl.scrollHeight;
+        }
+      } catch {}
+    }
+
+    setInterval(pollStatus, 700);
+    pollStatus();
+  </script>
+</body>
+</html>`;
+
+const server = http.createServer(async (req, res) => {
+  if (req.method === "GET" && req.url === "/") {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(HTML_PAGE);
+    return;
+  }
+
+  if (req.method === "GET" && req.url === "/status") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(
+      JSON.stringify({
+        running: activeRun.running,
+        logs: activeRun.logs,
+      })
+    );
+    return;
+  }
+
+  if (req.method === "POST" && req.url === "/start") {
+    if (activeRun.running) {
+      res.writeHead(409, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: "Already running." }));
+      return;
+    }
+
+    let body = "";
+    for await (const chunk of req) {
+      body += chunk;
+    }
+
+    try {
+      const config = JSON.parse(body);
+      runSender(config);
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: true }));
+    } catch {
+      res.writeHead(400, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: "Invalid JSON body." }));
+    }
+    return;
+  }
+
+  if (req.method === "POST" && req.url === "/stop") {
+    activeRun.stopRequested = true;
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ ok: true }));
+    return;
+  }
+
+  res.writeHead(404, { "Content-Type": "text/plain" });
+  res.end("Not found");
+});
+
+server.listen(PORT, () => {
+  console.log(`GUI running at http://localhost:${PORT}`);
+});
