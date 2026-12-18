@@ -127,7 +127,7 @@ const HTML_PAGE = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multi-Bot Discord Sender</title>
+  <title>Discord Server Raider</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background: #1e1f22; color: #f2f3f5; margin: 0; padding: 24px; }
     .wrap { max-width: 920px; margin: 0 auto; }
@@ -160,7 +160,7 @@ const HTML_PAGE = `<!DOCTYPE html>
 <body>
   <div class="wrap">
     <div class="toolbar">
-      <h1 style="margin:0;font-size:1.35rem;flex:1;">Multi-Bot Discord Sender</h1>
+      <h1 style="margin:0;font-size:1.35rem;flex:1;">Discord Server Raider</h1>
       <button id="addBotBtn" class="neutral" type="button">+ Add Bot</button>
       <button id="startAllBtn" class="primary" type="button">Start All</button>
       <button id="stopAllBtn" class="danger" type="button">Stop All</button>
